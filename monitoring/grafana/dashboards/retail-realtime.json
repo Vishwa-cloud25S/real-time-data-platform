@@ -1,0 +1,343 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "prom" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "continuous-GrYlRd" }, "decimals": 1, "mappings": [] },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 4, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prom" },
+          "expr": "sum(rate(pipeline_events_received_total[5m]))",
+          "legendFormat": "events/s",
+          "refId": "A"
+        }
+      ],
+      "title": "Events / s",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prom" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "continuous-GrYlRd" },
+          "decimals": 2,
+          "mappings": [],
+          "max": 1,
+          "min": 0,
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 4, "x": 4, "y": 0 },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prom" },
+          "expr": "sum(rate(pipeline_events_valid_total[5m])) / sum(rate(pipeline_events_received_total[5m]))",
+          "legendFormat": "pass rate",
+          "refId": "A"
+        }
+      ],
+      "title": "DQ pass rate",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prom" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "fixed", "fixedColor": "red" }, "decimals": 2, "mappings": [] },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 4, "x": 8, "y": 0 },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prom" },
+          "expr": "sum(rate(pipeline_events_dq_failed_total[5m])) + sum(rate(pipeline_events_parse_failed_total[5m]))",
+          "legendFormat": "dlq/s",
+          "refId": "A"
+        }
+      ],
+      "title": "Dead letters / s",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prom" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" }, "decimals": 2, "mappings": [] },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 4, "x": 12, "y": 0 },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prom" },
+          "expr": "sum(rate(pipeline_events_late_total[5m]))",
+          "legendFormat": "late/s",
+          "refId": "A"
+        }
+      ],
+      "title": "Late events / s",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prom" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "max": 120,
+          "min": 0,
+          "thresholds": [
+            { "color": "green", "value": null },
+            { "color": "orange", "value": 60 },
+            { "color": "red", "value": 90 }
+          ],
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 4, "x": 16, "y": 0 },
+      "id": 5,
+      "options": { "minViz": 0, "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "showThresholdLabels": false, "showThresholdMarkers": true, "textMode": "auto" },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prom" },
+          "expr": "pipeline_event_lag_seconds",
+          "legendFormat": "max lag",
+          "refId": "A"
+        }
+      ],
+      "title": "Max event lag",
+      "type": "gauge"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prom" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": [
+            { "color": "green", "value": null },
+            { "color": "orange", "value": 120 },
+            { "color": "red", "value": 300 }
+          ],
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 4, "x": 20, "y": 0 },
+      "id": 6,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prom" },
+          "expr": "api_pipeline_freshness_seconds",
+          "legendFormat": "freshness",
+          "refId": "A"
+        }
+      ],
+      "title": "Data freshness",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prom" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "pointSize": 5, "showPoints": "never", "spanNulls": false }, "mappings": [], "unit": "short" },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 5 },
+      "id": 7,
+      "options": { "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prom" }, "expr": "sum(rate(pipeline_events_received_total[5m]))", "legendFormat": "received", "refId": "A" },
+        { "datasource": { "type": "prometheus", "uid": "prom" }, "expr": "sum(rate(pipeline_events_valid_total[5m]))", "legendFormat": "valid", "refId": "B" },
+        { "datasource": { "type": "prometheus", "uid": "prom" }, "expr": "sum(rate(pipeline_events_dq_failed_total[5m]))", "legendFormat": "dq failed", "refId": "C" },
+        { "datasource": { "type": "prometheus", "uid": "prom" }, "expr": "sum(rate(pipeline_events_parse_failed_total[5m]))", "legendFormat": "parse failed", "refId": "D" },
+        { "datasource": { "type": "prometheus", "uid": "prom" }, "expr": "sum(rate(pipeline_events_late_total[5m]))", "legendFormat": "late", "refId": "E" }
+      ],
+      "title": "Event flow (events/s)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prom" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "pointSize": 5, "showPoints": "never", "spanNulls": false }, "mappings": [], "unit": "currencyUSD" },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 5 },
+      "id": 8,
+      "options": { "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prom" }, "expr": "sum by (store_id) (rate(pipeline_store_revenue_total[5m]))", "legendFormat": "{{store_id}}", "refId": "A" }
+      ],
+      "title": "Revenue rate by store ($/s)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prom" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" }, "decimals": 0, "mappings": [] },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 4, "x": 0, "y": 14 },
+      "id": 9,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prom" }, "expr": "sum(increase(pipeline_events_deduplicated_total[1h]))", "legendFormat": "duplicates", "refId": "A" }
+      ],
+      "title": "Duplicate events (1h)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prom" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "pointSize": 5, "showPoints": "never", "spanNulls": false }, "mappings": [], "unit": "s" },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 10, "x": 4, "y": 14 },
+      "id": 10,
+      "options": { "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prom" }, "expr": "histogram_quantile(0.50, sum(rate(pipeline_postgres_batch_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p50", "refId": "A" },
+        { "datasource": { "type": "prometheus", "uid": "prom" }, "expr": "histogram_quantile(0.95, sum(rate(pipeline_postgres_batch_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p95", "refId": "B" }
+      ],
+      "title": "Postgres batch latency (s)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prom" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "pointSize": 5, "showPoints": "never", "spanNulls": false }, "mappings": [], "unit": "short" },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 10, "x": 14, "y": 14 },
+      "id": 11,
+      "options": { "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prom" }, "expr": "sum by (sink) (rate(pipeline_batches_processed_total[5m]) * 60)", "legendFormat": "{{sink}}", "refId": "A" }
+      ],
+      "title": "Batches / min by sink",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "pg" },
+      "fieldConfig": { "defaults": { "custom": { "align": "auto" } }, "overrides": [] },
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 22 },
+      "id": 12,
+      "options": { "cellHeight": "sm", "footer": { "fields": "", "reducer": ["sum"], "show": false }, "showHeader": true, "sortBy": [{ "desc": true, "displayName": "window_start" }] },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "pg" },
+          "format": "table",
+          "rawSql": "SELECT store_id, window_start, window_end, revenue, orders, unique_orders, units, avg_order_value FROM store_window_metrics WHERE window_start >= now() - interval '1 hour' ORDER BY window_start DESC LIMIT 40",
+          "refId": "A"
+        }
+      ],
+      "title": "Latest store windows (PostgreSQL)",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "pg" },
+      "fieldConfig": { "defaults": { "custom": { "align": "auto" } }, "overrides": [] },
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 22 },
+      "id": 13,
+      "options": { "cellHeight": "sm", "footer": { "fields": "", "reducer": ["sum"], "show": false }, "showHeader": true, "sortBy": [{ "desc": true, "displayName": "received_at" }] },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "pg" },
+          "format": "table",
+          "rawSql": "SELECT received_at, error_type, left(error_message, 60) AS error_message, left(payload::text, 100) AS payload FROM dlq_events ORDER BY id DESC LIMIT 30",
+          "refId": "A"
+        }
+      ],
+      "title": "Recent dead-letter events",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "pg" },
+      "fieldConfig": { "defaults": { "custom": { "align": "auto" } }, "overrides": [] },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 32 },
+      "id": 14,
+      "options": { "cellHeight": "sm", "footer": { "fields": "", "reducer": ["sum"], "show": false }, "showHeader": true, "sortBy": [{ "desc": true, "displayName": "received_at" }] },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "pg" },
+          "format": "table",
+          "rawSql": "SELECT received_at, order_id, store_id, revenue, lag_seconds FROM late_events ORDER BY id DESC LIMIT 30",
+          "refId": "A"
+        }
+      ],
+      "title": "Recent late-arriving events",
+      "type": "table"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["retail", "streaming", "kafka", "pyspark"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Retail Real-Time Platform",
+  "uid": "retail-realtime",
+  "version": 1,
+  "weekStart": ""
+}

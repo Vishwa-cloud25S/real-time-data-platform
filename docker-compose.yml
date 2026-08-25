@@ -1,0 +1,200 @@
+name: realtime-retail
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "2"
+
+services:
+  # ------------------------------------------------------------------
+  # Kafka-compatible broker (Redpanda: single node, no ZooKeeper)
+  # ------------------------------------------------------------------
+  kafka:
+    image: vectorizedio/redpanda:v26.2.2
+    command:
+      - redpanda
+      - start
+      - --smp=1
+      - --overprovisioned
+      - --node-id=0
+      - --check
+      - --kafka-addr=PLAINTEXT://0.0.0.0:29092,PLAINTEXT://kafka:9092
+      - --advertise-kafka-addr=PLAINTEXT://kafka:9092
+    ports:
+      - "9092:9092"   # Kafka protocol (local kcat / producers)
+      - "9644:9644"   # Admin API + /public_metrics (Prometheus scrape)
+    volumes:
+      - kafka-data:/var/lib/redpanda/data
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9644/v1/status/ready || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  # One-shot topic provisioning (idempotent runbook step)
+  kafka-init:
+    image: vectorizedio/redpanda:v26.2.2
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        rpk topic create retail.transactions --brokers kafka:9092 --partitions 6 --replicate 1 || true
+        rpk topic create retail.transactions.dlq --brokers kafka:9092 --partitions 3 --replicate 1 || true
+        rpk topic create retail.transactions.late --brokers kafka:9092 --partitions 3 --replicate 1 || true
+        echo "--- topics ---"
+        rpk topic list --brokers kafka:9092
+    restart: "no"
+
+  # ------------------------------------------------------------------
+  # PostgreSQL: system of record for aggregates + audit tables
+  # ------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: stream
+      POSTGRES_PASSWORD: stream
+      POSTGRES_DB: retail
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stream -d retail"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  # ------------------------------------------------------------------
+  # PySpark Structured Streaming pipeline
+  #   Kafka -> parse/DQ -> windowed aggs -> Postgres (idempotent upserts)
+  #   side streams: DLQ topic, late topic, DQ accounting
+  #   exposes Prometheus metrics on :8090
+  # ------------------------------------------------------------------
+  spark:
+    build: ./spark-pipeline
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      TOPIC_TRANSACTIONS: retail.transactions
+      TOPIC_DLQ: retail.transactions.dlq
+      TOPIC_LATE: retail.transactions.late
+      POSTGRES_DSN: postgresql://stream:stream@postgres:5432/retail
+      CHECKPOINT_BASE: /data/checkpoints
+      WINDOW_SIZE: 60 seconds
+      CATEGORY_WINDOW: 5 minutes
+      WATERMARK: 30 seconds
+      LATE_LAG_THRESHOLD_S: "30"
+      BATCH_DURATION: 10 seconds
+      STARTUP_MODE: earliest
+      RAW_SINK_ENABLED: "true"
+      METRICS_PORT: "8090"
+    ports:
+      - "8090:8090"   # Prometheus metrics for the pipeline
+    volumes:
+      - checkpoint:/data/checkpoints
+    logging: *default-logging
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------
+  # Synthetic event source: realistic retail transactions + controlled
+  # impurity (late / malformed / rule-violating / duplicate events)
+  # ------------------------------------------------------------------
+  generator:
+    build: ./event-generator
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      TOPIC: retail.transactions
+      EVENTS_PER_SEC: "15"
+      LATE_FRACTION: "0.04"
+      BAD_FRACTION: "0.06"
+      DUP_FRACTION: "0.02"
+      BURST_EVERY_S: "90"
+      BURST_SIZE: "80"
+    logging: *default-logging
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------
+  # FastAPI: query surface for the platform (also /metrics)
+  # ------------------------------------------------------------------
+  api:
+    build: ./api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://stream:stream@postgres:5432/retail
+    ports:
+      - "8000:8000"
+    logging: *default-logging
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------
+  # Monitoring
+  # ------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v3.14.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom-data:/prometheus
+    ports:
+      - "9090:9090"
+    logging: *default-logging
+
+  grafana:
+    image: grafana/grafana:13.2.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - postgres
+    logging: *default-logging
+
+  # ------------------------------------------------------------------
+  # Tools (manual one-shots; not part of `docker compose up`)
+  #   backfill: recompute window metrics from raw + late events
+  # ------------------------------------------------------------------
+  backfill:
+    build: ./spark-pipeline
+    profiles: ["tools"]
+    command: ["python", "backfill.py"]
+    environment:
+      POSTGRES_DSN: postgresql://stream:stream@postgres:5432/retail
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  kafka-data:
+  pg-data:
+  checkpoint:
+  prom-data:
+  grafana-data:

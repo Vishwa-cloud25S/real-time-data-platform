@@ -1,0 +1,26 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+scrape_configs:
+  # PySpark Structured Streaming pipeline (driver-side /metrics)
+  - job_name: spark-pipeline
+    static_configs:
+      - targets: ["spark:8090"]
+        labels:
+          component: spark
+
+  # FastAPI service
+  - job_name: api
+    static_configs:
+      - targets: ["api:8000"]
+        labels:
+          component: api
+
+  # Redpanda broker (Prometheus exposition on the admin API)
+  - job_name: redpanda
+    metrics_path: /public_metrics
+    static_configs:
+      - targets: ["kafka:9644"]
+        labels:
+          component: kafka
