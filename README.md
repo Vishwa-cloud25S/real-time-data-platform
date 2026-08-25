@@ -299,6 +299,13 @@ Each component is an ordinary Python program:
 
 ```bash
 pip install -r spark-pipeline/requirements.txt
+
+# One-time setup (the pip wheel lacks the Kafka connector, same as in Docker):
+# either drop the 4 jars from spark-pipeline/Dockerfile into
+#   $(python -c 'import pyspark,os;print(os.path.join(os.path.dirname(pyspark.__file__),"jars"))')
+# or add to build_spark() in spark-pipeline/main.py:
+#   .config("spark.jars.packages", "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.9")
+
 KAFKA_BOOTSTRAP=localhost:9092 POSTGRES_DSN=postgresql://stream:stream@localhost:5432/retail \
   python spark-pipeline/main.py
 
@@ -311,6 +318,7 @@ DATABASE_URL=postgresql://stream:stream@localhost:5432/retail \
 
 | Symptom | Likely cause / fix |
 |---|---|
+| `Failed to find data source: kafka` | The PyPI `pyspark` wheel does not bundle the Kafka connector. The Dockerfile fetches `spark-sql-kafka` + `kafka-clients` into `pyspark/jars/` at build time — if you run outside Docker, add it to your session: `.config("spark.jars.packages", "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.9")` |
 | No rows in `store_window_metrics` for the first few minutes | Normal — window (60s) + watermark (30s) must elapse; check `docker compose logs spark` |
 | Spark container crash-looping | `docker compose logs spark`; first check Postgres health and that topics exist (`make topics`) |
 | `dlq` growing fast with `parse_failed` | Generator `BAD_FRACTION`/malformed traffic is working as intended; inspect with `make consume-dlq` |
