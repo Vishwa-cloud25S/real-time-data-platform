@@ -155,8 +155,10 @@ it for a Kafka-to-Kafka exactly-once hop.)
 - Anything still in flight after close is **excluded from aggregates** (the
   correctness property) and, if it had lag > 30s, is already sitting in the
   late topic waiting for `make backfill` to fold it in.
-- `count_distinct(order_id)` alongside `count(*)` surfaces in-stream
-  duplicates as `pipeline_events_deduplicated_total`.
+- `approx_count_distinct(order_id)` (HyperLogLog — exact `count(DISTINCT ...)`
+  is not supported by Structured Streaming) alongside `count(*)` surfaces
+  in-stream duplicates as `pipeline_events_deduplicated_total`. Exact
+  deduplication is enforced by `UNIQUE(order_id)` on `raw_events`.
 
 ### Late-arriving events: detect → isolate → correct
 

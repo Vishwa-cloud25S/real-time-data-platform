@@ -20,7 +20,11 @@ def store_window_agg(clean: DataFrame, cfg) -> DataFrame:
         .agg(
             F.sum(F.col("revenue")).alias("revenue"),
             F.count(F.lit(1)).alias("orders"),
-            F.count_distinct(F.col("order_id")).alias("unique_orders"),
+            # approx_count_distinct (HyperLogLog): exact count(DISTINCT ...)
+            # is NOT supported by Structured Streaming, HLL is mergeable
+            # across micro-batches. Exact dedup is still guaranteed by the
+            # UNIQUE(order_id) constraint on raw_events.
+            F.approx_count_distinct(F.col("order_id")).alias("unique_orders"),
             F.sum(F.col("quantity")).cast("long").alias("units"),
             F.avg(F.col("revenue")).alias("avg_order_value"),
         )

@@ -107,6 +107,13 @@ _BY_NAME = {
 class _Handler(BaseHTTPRequestHandler):
     """GET /metrics -> exposition; POST /ingest -> executor metric updates."""
 
+    @staticmethod
+    def _target(metric, labels: dict):
+        # prometheus_client raises if .labels() is called on a metric that
+        # was constructed without label names, so only route through
+        # .labels() when the update actually carries labels.
+        return metric.labels(**labels) if labels else metric
+
     def do_GET(self):  # noqa: N802
         body = generate_latest(REGISTRY)
         self.send_response(200)
@@ -125,15 +132,15 @@ class _Handler(BaseHTTPRequestHandler):
             for m in payload.get("inc", []):
                 metric = _BY_NAME.get(m.get("name", ""))
                 if metric is not None:
-                    metric.labels(**m.get("labels", {})).inc(m.get("value", 1))
+                    self._target(metric, m.get("labels")).inc(m.get("value", 1))
             for m in payload.get("set", []):
                 metric = _BY_NAME.get(m.get("name", ""))
                 if metric is not None:
-                    metric.labels(**m.get("labels", {})).set(m.get("value", 0))
+                    self._target(metric, m.get("labels")).set(m.get("value", 0))
             for m in payload.get("observe", []):
                 metric = _BY_NAME.get(m.get("name", ""))
                 if metric is not None:
-                    metric.labels(**m.get("labels", {})).observe(m.get("value", 0.0))
+                    self._target(metric, m.get("labels")).observe(m.get("value", 0.0))
             self.send_response(204)
             self.end_headers()
         except Exception as exc:  # noqa: BLE001 - never break the scrape port
