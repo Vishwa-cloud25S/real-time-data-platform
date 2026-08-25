@@ -1,6 +1,9 @@
 # PySpark ships the full Spark distribution (JVM, jars, CLI) inside the wheel,
 # so the only external runtime dependency is a JRE.
-FROM python:3.11-slim
+#
+# Pinned to the -bookworm variant on purpose: python:3.11-slim now tracks
+# Debian 13 (trixie), which dropped openjdk-17. Spark 3.5 supports Java 17.
+FROM python:3.11-slim-bookworm
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openjdk-17-jre-headless curl \
