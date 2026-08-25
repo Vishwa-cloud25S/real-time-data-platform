@@ -45,13 +45,13 @@ verify:
 	bash scripts/verify.sh
 
 topics:
-	docker run --rm --network $(NET) $(REDPANDA_IMG) rpk topic list --brokers kafka:9092
+	docker run --rm --network $(NET) --entrypoint /bin/sh $(REDPANDA_IMG) -c "rpk topic list --brokers kafka:9092"
 
 consume-dlq:
-	docker run --rm --network $(NET) $(REDPANDA_IMG) rpk consume retail.transactions.dlq --brokers kafka:9092 --num 20 --print-key
+	docker run --rm --network $(NET) --entrypoint /bin/sh $(REDPANDA_IMG) -c "rpk consume retail.transactions.dlq --brokers kafka:9092 --num 20 --print-key"
 
 consume-late:
-	docker run --rm --network $(NET) $(REDPANDA_IMG) rpk consume retail.transactions.late --brokers kafka:9092 --num 20 --print-key
+	docker run --rm --network $(NET) --entrypoint /bin/sh $(REDPANDA_IMG) -c "rpk consume retail.transactions.late --brokers kafka:9092 --num 20 --print-key"
 
 backfill:
 	$(COMPOSE) --profile tools run --rm backfill

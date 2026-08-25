@@ -36,7 +36,7 @@ check "Prometheus targets up (>=3)" \
 check "Grafana /api/health" \
   bash -c "curl -sf $BASE_GRAFANA/api/health | grep -q '\"database\": *\"ok\"'"
 check "Grafana dashboard provisioned" \
-  bash -c "curl -sf $BASE_GRAFANA/api/search | grep -q 'Retail Real-Time Platform'"
+  bash -c "curl -sf -u admin:admin $BASE_GRAFANA/api/search | grep -q 'Retail Real-Time Platform'"
 check "Postgres reachable" \
   bash -c "docker run --rm --network $NET postgres:16-alpine pg_isready -h postgres -U stream -d retail"
 check "Kafka topics exist" \
