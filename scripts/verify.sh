@@ -6,7 +6,6 @@ BASE_API="${API_BASE:-http://localhost:8000}"
 BASE_SPARK="${SPARK_METRICS_BASE:-http://localhost:8090}"
 BASE_PROM="${PROM_BASE:-http://localhost:9090}"
 BASE_GRAFANA="${GRAFANA_BASE:-http://localhost:3000}"
-REDPANDA_IMG="${REDPANDA_IMG:-redpandadata/redpanda:v26.2.2}"
 NET="${NET:-realtime-retail_default}"
 
 pass=0
@@ -39,8 +38,17 @@ check "Grafana dashboard provisioned" \
   bash -c "curl -sf -u admin:admin $BASE_GRAFANA/api/search | grep -q 'Retail Real-Time Platform'"
 check "Postgres reachable" \
   bash -c "docker run --rm --network $NET postgres:16-alpine pg_isready -h postgres -U stream -d retail"
-check "Kafka topics exist" \
-  bash -c "docker run --rm --network $NET $REDPANDA_IMG rpk topic list --brokers kafka:9092 | grep -q 'retail.transactions'"
+
+# Runs rpk INSIDE the running kafka container (the redpanda image has a
+# custom entrypoint, so a one-shot `docker run ... rpk` would not work).
+kafka_topics_ok() {
+  local out
+  out=$(docker compose exec -T kafka rpk topic list --brokers kafka:9092 2>/dev/null) || return 1
+  printf '%s\n' "$out" | grep -q 'retail.transactions' || return 1
+  printf '%s\n' "$out" | grep -q 'retail.transactions.dlq' || return 1
+  printf '%s\n' "$out" | grep -q 'retail.transactions.late'
+}
+check "Kafka topics exist" kafka_topics_ok
 
 echo
 echo "result: $pass passed, $fail failed"

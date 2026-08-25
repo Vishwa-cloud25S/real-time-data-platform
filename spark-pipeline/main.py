@@ -116,7 +116,8 @@ def build_streams(spark: SparkSession, cfg: Config) -> dict:
         .withColumn(
             "is_late",
             F.expr(
-                f"date_diff('SECONDS', event_time, kafka_ts) > {int(cfg.late_lag_threshold_s)}"
+                # NOTE: date_diff takes the unit as a bare keyword, not a string literal.
+            f"date_diff(SECOND, event_time, kafka_ts) > {int(cfg.late_lag_threshold_s)}"
             ),
         )
     )

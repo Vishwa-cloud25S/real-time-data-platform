@@ -43,9 +43,13 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        rpk topic create retail.transactions --brokers kafka:9092 --partitions 6 --replicate 1 || true
-        rpk topic create retail.transactions.dlq --brokers kafka:9092 --partitions 3 --replicate 1 || true
-        rpk topic create retail.transactions.late --brokers kafka:9092 --partitions 3 --replicate 1 || true
+        # --if-not-exists keeps this idempotent; set -e makes any OTHER
+        # failure fatal (exit 1), so a broken broker can never masquerade
+        # as "topics provisioned" and silently start the pipeline.
+        set -e
+        rpk topic create retail.transactions --brokers kafka:9092 --partitions 6 --replicas 1 --if-not-exists
+        rpk topic create retail.transactions.dlq --brokers kafka:9092 --partitions 3 --replicas 1 --if-not-exists
+        rpk topic create retail.transactions.late --brokers kafka:9092 --partitions 3 --replicas 1 --if-not-exists
         echo "--- topics ---"
         rpk topic list --brokers kafka:9092
     restart: "no"

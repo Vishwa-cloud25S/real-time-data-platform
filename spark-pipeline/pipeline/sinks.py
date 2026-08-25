@@ -396,17 +396,20 @@ def make_accounting_sink(cfg):
         from pyspark.sql import functions as F  # local import: runs in executor
 
         counts = batch_df.groupBy("dq_status").count().collect()
-        total = sum(c.count for c in counts)
+        # NB: row["count"] is mandatory - `row.count` resolves to tuple.count
+        # because Row subclasses tuple and the field name collides.
+        total = sum(c["count"] for c in counts)
         if total == 0:
             return
-        ok = sum(c.count for c in counts if c.dq_status == "ok")
-        parse_failed = sum(c.count for c in counts if c.dq_status == "parse_failed")
+        ok = sum(c["count"] for c in counts if c.dq_status == "ok")
+        parse_failed = sum(c["count"] for c in counts if c.dq_status == "parse_failed")
         dq_failed = total - ok - parse_failed
 
         set_updates = []
         lag_df = (
             batch_df.withColumn(
-                "lag_s", F.expr("date_diff('SECONDS', event_time, kafka_ts)")
+                # NOTE: date_diff takes the unit as a bare keyword, not a string literal.
+            "lag_s", F.expr("date_diff(SECOND, event_time, kafka_ts)"),
             )
             .filter(F.col("event_time").isNotNull())
         )
@@ -438,7 +441,7 @@ def make_accounting_sink(cfg):
             cfg,
             "dq_summary",
             DQ_SUMMARY_SQL,
-            [(c.dq_status, int(c.count)) for c in counts],
+            [(c.dq_status, int(c["count"])) for c in counts],
         )
 
     return sink

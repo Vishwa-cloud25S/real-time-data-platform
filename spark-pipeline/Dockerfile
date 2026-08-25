@@ -12,6 +12,10 @@ RUN apt-get update \
 WORKDIR /opt/app
 ENV PYTHONUNBUFFERED=1
 ENV PYSPARK_PYTHON=python3
+# Also set at container level (in addition to spark.executorEnv.PYTHONPATH in
+# main.py): the Python UDF worker is a separate process and must be able to
+# import this codebase.
+ENV PYTHONPATH=/opt/app
 # `java` is resolved from PATH (JRE installed via apt); no JAVA_HOME so the
 # image works on both amd64 and arm64 hosts.
 
