@@ -56,7 +56,7 @@ Everything runs with a single `docker compose up`.
 
 | Service      | Image / code                          | Role |
 |--------------|---------------------------------------|------|
-| `kafka`      | `vectorizedio/redpanda:v26.2.2`       | Kafka-API broker (no ZooKeeper). Topics: `retail.transactions`, `.dlq`, `.late` |
+| `kafka`      | `redpandadata/redpanda:v26.2.2`       | Kafka-API broker (no ZooKeeper). Topics: `retail.transactions`, `.dlq`, `.late` |
 | `kafka-init` | same                                  | One-shot topic provisioning |
 | `generator`  | `event-generator/`                    | Synthetic retail transactions: 15 events/s, 90s bursts, ~4% late, ~6% rule-violating, ~2% duplicates |
 | `spark`      | `spark-pipeline/` (PySpark 3.5)       | The streaming job: parse → DQ → windowed aggs → idempotent Postgres upserts; side streams for DLQ/late/accounting; Prometheus metrics on :8090 |

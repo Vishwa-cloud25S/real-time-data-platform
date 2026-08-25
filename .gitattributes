@@ -1,0 +1,13 @@
+# Force Unix line endings for files where CRLF would break execution.
+# (Protects Git-Bash/Windows checkouts of shell scripts and the Makefile.)
+* text=auto
+
+*.sh text eol=lf
+*.py text eol=lf
+Dockerfile text eol=lf
+docker-compose.yml text eol=lf
+Makefile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.sql text eol=lf
+*.json text eol=lf

@@ -1,5 +1,5 @@
 COMPOSE ?= docker compose
-REDPANDA_IMG ?= vectorizedio/redpanda:v26.2.2
+REDPANDA_IMG ?= redpandadata/redpanda:v26.2.2
 NET ?= realtime-retail_default
 
 .PHONY: help up down restart spark ps logs build test verify topics consume-dlq consume-late backfill api-docs

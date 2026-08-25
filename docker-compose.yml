@@ -11,7 +11,7 @@ services:
   # Kafka-compatible broker (Redpanda: single node, no ZooKeeper)
   # ------------------------------------------------------------------
   kafka:
-    image: vectorizedio/redpanda:v26.2.2
+    image: redpandadata/redpanda:v26.2.2
     command:
       - redpanda
       - start
@@ -36,7 +36,7 @@ services:
 
   # One-shot topic provisioning (idempotent runbook step)
   kafka-init:
-    image: vectorizedio/redpanda:v26.2.2
+    image: redpandadata/redpanda:v26.2.2
     depends_on:
       kafka:
         condition: service_healthy

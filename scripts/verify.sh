@@ -6,7 +6,7 @@ BASE_API="${API_BASE:-http://localhost:8000}"
 BASE_SPARK="${SPARK_METRICS_BASE:-http://localhost:8090}"
 BASE_PROM="${PROM_BASE:-http://localhost:9090}"
 BASE_GRAFANA="${GRAFANA_BASE:-http://localhost:3000}"
-REDPANDA_IMG="${REDPANDA_IMG:-vectorizedio/redpanda:v26.2.2}"
+REDPANDA_IMG="${REDPANDA_IMG:-redpandadata/redpanda:v26.2.2}"
 NET="${NET:-realtime-retail_default}"
 
 pass=0
