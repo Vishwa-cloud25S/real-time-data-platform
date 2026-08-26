@@ -25,8 +25,11 @@ def latest_store_metrics() -> list[dict[str, Any]]:
 
 
 def store_timeseries(store_id: str, minutes: int) -> list[dict[str, Any]]:
+    # NB: store_id MUST be selected — Timeseries validates rows against
+    # StoreWindow, where store_id is a required field (dropping it turns
+    # every call into a FastAPI ResponseValidationError -> HTTP 500).
     sql = """
-        SELECT window_start, window_end, revenue, orders, unique_orders, units, avg_order_value
+        SELECT store_id, window_start, window_end, revenue, orders, unique_orders, units, avg_order_value
         FROM store_window_metrics
         WHERE store_id = %(store_id)s
           AND window_start >= now() - make_interval(mins => %(minutes)s)

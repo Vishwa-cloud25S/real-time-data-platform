@@ -129,6 +129,29 @@ def test_store_timeseries_rejects_bad_range(client):
     assert client.get("/api/v1/stores/store-01/timeseries?minutes=0").status_code == 422
 
 
+def test_store_timeseries_sql_covers_store_window_fields():
+    """Guard: rows from the *real* query must satisfy the StoreWindow model,
+    where store_id is required. The client fixture above stubs
+    store_timeseries with a dict that already contains store_id, so a
+    missing column in the SQL would only surface as a live HTTP 500."""
+    import inspect
+
+    src = inspect.getsource(repo.store_timeseries)
+    select_clause = src.split("FROM")[0]
+    for field in (
+        "store_id",
+        "window_start",
+        "window_end",
+        "revenue",
+        "orders",
+        "unique_orders",
+        "units",
+    ):
+        assert field in select_clause, (
+            f"store_timeseries SQL is missing required StoreWindow field: {field}"
+        )
+
+
 def test_categories_latest(client):
     r = client.get("/api/v1/categories/latest")
     assert r.status_code == 200
